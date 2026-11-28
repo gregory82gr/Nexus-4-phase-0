@@ -194,6 +194,7 @@
   .wb-empty{color:var(--text-dim);font-size:11.5px;padding:8px 2px;line-height:1.6}
 
   /* ===== assembler: editor, listing, encoding ===== */
+  @media(min-width:901px) and (max-width:1250px){.as-run{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}   /* registers in two columns: give the longer log lines the room */
   .as-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}
   @media(max-width:1100px){.as-split{grid-template-columns:1fr}}
   .as-list{border:1px solid var(--line-hot);border-radius:4px;background:var(--bg);overflow:auto;font-size:12px;line-height:19px}
@@ -211,9 +212,10 @@
   .as-list tr.sel td{background:rgba(34,211,238,.12)}
   .as-list tr.cont td.sr::before{content:"  ↳ ";color:var(--text-mute)}
   .enc{display:flex;border:1px solid var(--line-hot);border-radius:4px;overflow:hidden;background:var(--bg)}
-  .enc .f{border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column}
+  .enc .f{border-right:1px solid var(--line);min-width:0;display:flex;flex-direction:column;overflow:hidden}
+  .enc .nm,.enc .nt{overflow-wrap:anywhere}   /* a 1-bit field in a narrow panel: wrap its name rather than run into the next */
   .enc .f:last-child{border-right:0}
-  .enc .rng{font-size:8.5px;color:var(--text-mute);padding:4px 5px 0;display:flex;justify-content:space-between}
+  .enc .rng{font-size:8.5px;color:var(--text-mute);padding:4px 5px 0;display:flex;justify-content:space-between;gap:3px}
   .enc .bits{font-size:11.5px;color:#eafdff;letter-spacing:1.5px;padding:3px 5px;text-align:center;word-break:break-all}
   .enc .nm{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--cyan);padding:0 5px;text-align:center}
   .enc .nt{font-size:10px;color:var(--text-dim);padding:2px 5px 6px;text-align:center;min-height:20px}
@@ -705,7 +707,7 @@
           <div class="wb-status" id="asCpuStatus" aria-live="polite"></div>
         </div>
         <div class="cpu-state" id="asCpuState"></div>
-        <div class="grid c2">
+        <div class="grid c2 as-run">
           <div class="regs" id="asRegs" aria-label="registers"></div>
           <div class="clog" id="asLog" aria-label="committed instructions"></div>
         </div>
