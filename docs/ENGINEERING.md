@@ -229,7 +229,7 @@ Three kernel mutations (a deposit into the effective value instead of the driver
 | Register file (x1–x31) | 992 | 66 | 1 | 4 | 9 | 0 |
 | Data scratchpad | 512 | 65 | 0 | 15 | 0 | 0 |
 | Instruction scratchpad | 2,048 | 38 | 6 | 14 | 21 | 1 |
-| pc | 32 | 0 | 1 | 4 | 75 | 0 |
+| pc | 32 | 0 | 1 | 5 | 74 | 0 |
 | ir | 32 | 50 | 11 | 13 | 6 | 0 |
 | a and b | 64 | 66 | 3 | 6 | 5 | 0 |
 | Control state | 3 | 0 | 24 | 20 | 36 | 0 |
@@ -252,6 +252,8 @@ PLANT is the profile for the protection channel of the NEXUS-1 plant: **fail-saf
 - **The watchdog** trips when it is not restarted for `PROGRAM_WDT_CYCLES` cycles: a program that hangs, or a core that stops on a trap, trips the plant.
 - **The trip** stops both cores and stays until reset. Its latch is kept in three copies and the output is their OR, so an upset of one copy can make a trip but never clear one.
 - **Timing.** The instructions keep their 3 and 4 cycles: the shadow's lag only adds two cycles at the end, before the system reports itself halted.
+
+**A stop writes nothing that no commit reports (D76).** A trip stops the core wherever it is, without waiting for an instruction to complete. The control process obeys the stop at once, but the data scratchpad's write enable is a concurrent line beside it, and until D76 it did not look at `stop`: a stop that fell in the EXEC cycle of a store let the store write its word while the commit port reported nothing. Nothing ran afterwards, so no program could read the word, but the records were no longer complete (the model, replayed from them, ended with a different memory). The book *From Signal to Guardian* found it (Chapter 22) by stopping `tests/plant/stop_store.s` with watchdogs of 40 to 48 cycles, so that the stop falls in every cycle of its loop. `dmem_we` now also requires `stop = '0'`; that changes no run without a stop (in BASE `stop` is always 0). core-check runs the same nine stops on the kernel and requires the scratchpad to hold the last store reported, and a core mutation that removes the condition is caught by it.
 
 **What it does not catch.** Lockstep compares two identical cores, so a design error in the core, or in the program, is made by both and passes. That is a systematic fault, the plant's main threat (D15), and the answers to it are the diversity between the plant's channels and the guardian of Phase 3, not lockstep.
 
@@ -657,6 +659,8 @@ The VHDL standard still records a transaction for it, but nothing in the NEXUS-4
 **One known GHDL defect.** GHDL 4.1's trace sometimes leaves out the signals declared inside an `if ... generate` that has more than one alternative (`else` or `elsif`). Whether it does depends on the alternative chosen and on whether the condition is a constant or a generic, and `--disp-tree` crashes with "GHDL Bug occurred" on such designs. The kernel simulates these signals like any other and marks them *optional*: the comparison checks them whenever GHDL shows them and does not count them missing when it does not. Their effects on the signals outside the generate are always compared. The `fault_profiles` example exercises this.
 
 **A second GHDL defect, found by the comparison.** GHDL 4.1 reads a constant array of records wrongly when the records are written as positional aggregates and a `std_logic` field comes before a `natural` one: in `(('1', 1, '0'), ('0', 2, '1'))` the second `natural` reads as 3. The NEXUS-4 kernel gets it right, and the differential test failed because the two disagreed. Named associations, or putting the `natural` field first, avoid it; the examples use named associations, which are clearer anyway. A minimal reproducer is recorded for an upstream report.
+
+**A defect of GHDL 4.1's synthesis.** `ghdl synth` stops with an internal error on the system with a guardian (`GHDL Bug occurred`, `raised CONSTRAINT_ERROR : synth-vhdl_expr.adb:1754 discriminant check failed`), for example the BASE system with the table of `tests/guard/Rods.tla`; the same system without a guardian synthesises. Simulation is not affected: GHDL simulates the guardian, and the kernel agrees with it. Found by the book *From Signal to Guardian* (Chapter 31), which therefore gives the guardian's size in lines of VHDL rather than in cells. To reproduce: write the program package of `tests/guard/guard_ok.s` with its table (`tools/core-sim.mjs`, `programPackage(prog, { guard })`), then `ghdl synth --std=08 rtl/nexus4_pkg.vhd <package> rtl/nexus4_core.vhd rtl/nexus4_soc.vhd -e nexus4_soc`. Not reported upstream yet; a minimal reproducer is still to be found, and the physical flow planned after Phase 3 will need a way around it.
 
 **Mutation checks.** A test suite that cannot fail proves nothing. `tools/mutations.mjs` breaks the kernel in 33 specific ways, and the differential tests must fail on every broken copy. The breakages cover:
 - **the simulation cycle:**

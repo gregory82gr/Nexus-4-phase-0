@@ -79,5 +79,17 @@ for (const d of F.DRILLS) {
     }
   } catch (e) { fail(`${d.id}: ${e.message}`); }
 }
-console.log(`\n${checks} drills, ${failures} failed (${((Date.now() - t0) / 1000).toFixed(0)} s).`);
+// the classifier itself (D77): in ORBIT a run that stops early, without three restarts, has stopped; it is not
+// masked. No target of the page does that, so the check upsets two copies of the restart controller's stop
+// directly (one copy is outvoted, two stop the system at once)
+{
+  checks++;
+  const SOC = '.tb_nexus4(sim).soc@nexus4_soc(rtl)', sys = system('plant/channel.s', 2);
+  const at = (copy) => ({ signal: `${SOC}.stop_${copy}`, at: '500ns', kind: 'flip' });
+  const res = kernel.simulate({ source: sys.src, top: 'tb_nexus4', stop: `${10 * F.MAX_CYCLES + 30}ns`, snapshots: false, log: false, faults: [at('b'), at('c')] });
+  const r = F.classify({ profile: 2, gold: sys.gold.rep, run: F.reportsOf(res), faultCycle: 50, maxCycles: F.MAX_CYCLES });
+  if (r.outcome !== 'stopped') fail(`classify: two copies of ORBIT's stop upset at cycle 50 give ${r.outcome} (${r.why}), not stopped`);
+  else console.log(`ok    classify          ORBIT  two copies of the stop: stopped · ${r.why}`);
+}
+console.log(`\n${checks} checks (the drills and the classifier), ${failures} failed (${((Date.now() - t0) / 1000).toFixed(0)} s).`);
 process.exit(failures ? 1 : 0);

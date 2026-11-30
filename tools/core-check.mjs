@@ -311,7 +311,7 @@ for (const file of ['traps.txt', 'differences.txt']) {
   const PLANT = { profile: 1, wdt: 200, sensors: [1520, 1480, 1530, 850] };
   check('plant/channel.s (BASE)', read(join(ROOT, 'tests', 'plant', 'channel.s')), { onKernel: true, setup: { ...PLANT, profile: 0 } });
   let n = 0;
-  const list = [...progs(join(ROOT, 'tests', 'plant')).filter(([f]) => f !== 'wdt_key.s'), ...progs(join(ROOT, 'tests', 'core')), ...progs(join(ROOT, 'tests', 'isa'))];
+  const list = [...progs(join(ROOT, 'tests', 'plant')).filter(([f]) => f !== 'wdt_key.s' && f !== 'stop_store.s'), ...progs(join(ROOT, 'tests', 'core')), ...progs(join(ROOT, 'tests', 'isa'))];
   for (const [f, src] of list) {
     const before = failures;
     // channel.s restarts the watchdog; the other programs do not, so theirs is set past their end
@@ -339,6 +339,28 @@ for (const file of ['traps.txt', 'differences.txt']) {
       if (!wd || !prefix || core.lines.length >= m.lines.length || wd.cycle !== due) fail(`wdt_key.s (${where}): ${wd ? `the watchdog tripped at cycle ${wd.cycle}` : 'the watchdog did not trip'} after ${core.lines.length} commits${prefix ? '' : ' that differ from the model'}`);
       else console.log(`ok    wdt_key.s (${where}): only the key restarts the watchdog: it trips at cycle ${wd.cycle}, 60 after the key, and stops the core after ${core.lines.length} of the program's ${m.lines.length} commits`);
     }
+  }
+  // D76: a hardware stop writes nothing the commit port does not report. stop_store.s stores a count in a loop
+  // until the watchdog trips; with watchdogs of 40 to 48 cycles the stop falls in every cycle of the loop, the
+  // EXEC of the store included. After each stop the word in the data scratchpad must be the last store the
+  // port reported, so that the model, replayed from the records, ends with the core's memory
+  {
+    checks++;
+    const p = N4.asm.assemble(read(join(ROOT, 'tests', 'plant', 'stop_store.s')));
+    const RAM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).dmem@nexus4_dmem(rtl).ram';
+    const bad = [];
+    for (let wdt = 40; wdt <= 48; wdt++) {
+      const pk = programPackage(p, { profile: 1, wdt });
+      const res = kernel.simulate({ source: designSourceOf(pk), top: 'tb_nexus4', stop: '1500ns', snapshots: false, log: false, watch: [RAM] });
+      const rep = parseReports(res.reports.map((m) => m.text ?? m.message));
+      const ch = res.watched.changes, last = String(ch.length ? ch[ch.length - 1][3] : res.watched.initial[0]);
+      const word = parseInt(last.slice(0, 32), 2);
+      const reported = rep.lines.filter((l) => / S 00010000 /.test(l)).map((l) => parseInt(l.split(' ').at(-1), 16)).at(-1);
+      if (!rep.trips.some((t) => t.causes & 8)) bad.push(`watchdog ${wdt}: no trip`);
+      else if (word !== reported) bad.push(`watchdog ${wdt}: the scratchpad holds ${word}, the last store reported is ${reported}`);
+    }
+    if (bad.length) fail(`stop_store.s (PLANT, kernel): a stop wrote what no commit reports (D76): ${bad.join('; ')}`);
+    else console.log('ok    stop_store.s (PLANT, kernel): the watchdog stops the core in each cycle of the loop, and the data scratchpad always holds the last store the commit port reported (D76)');
   }
   checks++;
   const prog = N4.asm.assemble(read(join(ROOT, 'tests', 'plant', 'io_smoke.s')));
@@ -375,7 +397,7 @@ for (const file of ['traps.txt', 'differences.txt']) {
   }
   const WDT = ORBIT_WDT;
   // (tests/orbit ran in 1b)
-  const list = [...progs(join(ROOT, 'tests', 'plant')), ...progs(join(ROOT, 'tests', 'core')), ...progs(join(ROOT, 'tests', 'isa'))];
+  const list = [...progs(join(ROOT, 'tests', 'plant')).filter(([f]) => f !== 'stop_store.s'), ...progs(join(ROOT, 'tests', 'core')), ...progs(join(ROOT, 'tests', 'isa'))];
   let n = 0;
   for (const [f, src] of list) {
     const before = failures;

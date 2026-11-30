@@ -38,6 +38,7 @@ export const MUTATIONS = [
   { name: 'lhu sign-extends', find: 'when "101" => loaded := std_logic_vector(resize(unsigned(lane_data(15 downto 0)), 32));', replace: 'when "101" => loaded := std_logic_vector(resize(signed(lane_data(15 downto 0)), 32));' },
   { name: 'byte 1 of a load read from byte 2', find: 'when "01"   => lane_data := x"00" & dw(31 downto 8);', replace: 'when "01"   => lane_data := x"0000" & dw(31 downto 16);' },
   { name: 'sb writes the wrong lane', find: 'when "01" => store_be <= "0010";', replace: 'when "01" => store_be <= "0100";' },
+  { name: 'a stop in a store\'s EXEC still writes (D76)', find: "due_now = '0' and stop = '0' else '0';", replace: "due_now = '0' else '0';" },
   { name: 'sh writes the upper half only from zeros', find: 'store_data <= b(15 downto 0) & b(15 downto 0);', replace: 'store_data <= x"0000" & b(15 downto 0);' },
   { name: 'the scratchpad ignores the byte lanes', find: "if be(1) = '1' then w(15 downto 8)", replace: "if true then w(15 downto 8)" },
   // traps

@@ -318,11 +318,12 @@ begin
     end case;
   end process;
 
-  -- the data scratchpad sees the address in EXEC; it writes only for a store that does not trap
+  -- the data scratchpad sees the address in EXEC; it writes only for a store that does not trap and is not
+  -- stopped: a hardware stop in the store's EXEC must not write a word no commit reports (D76)
   dmem_addr  <= mem_addr;
   dmem_wdata <= store_data;
   dmem_be    <= store_be;
-  dmem_we    <= '1' when state = S_EXEC and is_store and not trap and due_now = '0' else '0';
+  dmem_we    <= '1' when state = S_EXEC and is_store and not trap and due_now = '0' and stop = '0' else '0';
   dmem_re    <= '1' when state = S_EXEC and is_load and not trap and due_now = '0' else '0';
 
   -- ===== the control state machine, the register file and the commit port =====
