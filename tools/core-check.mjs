@@ -347,7 +347,7 @@ for (const file of ['traps.txt', 'differences.txt']) {
   {
     checks++;
     const p = N4.asm.assemble(read(join(ROOT, 'tests', 'plant', 'stop_store.s')));
-    const RAM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).dmem@nexus4_dmem(rtl).ram';
+    const RAM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).dmem_u@nexus4_dmem(rtl).ram';
     const bad = [];
     for (let wdt = 40; wdt <= 48; wdt++) {
       const pk = programPackage(p, { profile: 1, wdt });

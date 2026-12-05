@@ -45,7 +45,7 @@ const SHADOW = '.tb_nexus4(sim).soc@nexus4_soc(rtl).plant.shadow@nexus4_core(rtl
 const IO = '.tb_nexus4(sim).soc@nexus4_soc(rtl).io@nexus4_io(rtl)';
 const LOCK = '.tb_nexus4(sim).soc@nexus4_soc(rtl).plant';
 const IMEM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).imem@nexus4_imem(rtl)';
-const DMEM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).dmem@nexus4_dmem(rtl)';
+const DMEM = '.tb_nexus4(sim).soc@nexus4_soc(rtl).dmem_u@nexus4_dmem(rtl)';
 const STATES = ['s_fetch', 's_decode', 's_exec', 's_mem', 's_halt'];
 
 function prng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -104,10 +104,10 @@ function plantStructures(pkg) {
     { id: 'imem', label: 'instruction scratchpad and parity', bits: pkg.imem * 33,
       pick: (r) => { const w = bit(r, pkg.imem), b = bit(r, 33); return { signal: b < 32 ? `${SOC}.imem@nexus4_imem(rtl).rom(${w})(${b})` : `${SOC}.imem@nexus4_imem(rtl).par(${w})` }; } },
     { id: 'dmem', label: 'data scratchpad and parity', bits: pkg.dmem * 33,
-      pick: (r) => { const w = bit(r, pkg.dmem), b = bit(r, 33); return { signal: b < 32 ? `${SOC}.dmem@nexus4_dmem(rtl).ram(${w})(${b})` : `${SOC}.dmem@nexus4_dmem(rtl).par(${w})` }; } },
+      pick: (r) => { const w = bit(r, pkg.dmem), b = bit(r, 33); return { signal: b < 32 ? `${SOC}.dmem_u@nexus4_dmem(rtl).ram(${w})(${b})` : `${SOC}.dmem_u@nexus4_dmem(rtl).par(${w})` }; } },
     { id: 'rdata', label: 'read registers (instruction, data, I/O)', bits: 99,
-      pick: pickOf([[`${SOC}.imem@nexus4_imem(rtl).rdata`, 32], [`${SOC}.imem@nexus4_imem(rtl).rpar`, 0], [`${SOC}.dmem@nexus4_dmem(rtl).rdata`, 32],
-        [`${SOC}.dmem@nexus4_dmem(rtl).rpar`, 0], [`${IO}.rdata`, 32], [`${IO}.rpar`, 0]]) },
+      pick: pickOf([[`${SOC}.imem@nexus4_imem(rtl).rdata`, 32], [`${SOC}.imem@nexus4_imem(rtl).rpar`, 0], [`${SOC}.dmem_u@nexus4_dmem(rtl).rdata`, 32],
+        [`${SOC}.dmem_u@nexus4_dmem(rtl).rpar`, 0], [`${IO}.rdata`, 32], [`${IO}.rpar`, 0]]) },
     { id: 'lock', label: 'lockstep delay lines and flags', bits: 6 * 32 + 4 * 308 + 7,
       pick: pickOf([[`${LOCK}.i_d1`, 32], [`${LOCK}.i_d2`, 32], [`${LOCK}.rr_d1`, 32], [`${LOCK}.rr_d2`, 32], [`${LOCK}.ior_d1`, 32], [`${LOCK}.ior_d2`, 32],
         [`${LOCK}.m_d1`, 308], [`${LOCK}.m_d2`, 308], [`${LOCK}.s_read_io`, 0], [`${LOCK}.rst_d1`, 0], [`${LOCK}.rst_d2`, 0],
@@ -238,7 +238,7 @@ export function campaign(programFile, { seed = SEED, per = PER, log = console.lo
     const AIMED = [
       ['an operand register of the first core', `${CORE}.regs(18)(4)`, 20, 2],          // s2: the setpoints' address
       ['the shadow core\'s pc', `${SHADOW}.pc_r(3)`, 200, 2],
-      ['a setpoint in the data scratchpad', `${SOC}.dmem@nexus4_dmem(rtl).ram(0)(2)`, 10, 4],
+      ['a setpoint in the data scratchpad', `${SOC}.dmem_u@nexus4_dmem(rtl).ram(0)(2)`, 10, 4],
       ['an instruction word in the loop', `${SOC}.imem@nexus4_imem(rtl).rom(10)(6)`, 15, 4],
       ['the I/O read register before a sensor arrives', `${IO}.rpar`, 31, 4],
       ['the first core\'s RAM-or-I/O choice', `${SOC}.read_io`, 31, 2],
@@ -281,7 +281,7 @@ export function campaign(programFile, { seed = SEED, per = PER, log = console.lo
         const n = st2[sw] + 3 + 2;                               // a few cycles after the whole-word store has written
         partial++;
         if (sw < 0 || part < 0 || ld < 0 || n >= st2[part] + 2) { aimedFailures++; log(`FAIL  aimed: partial_store.s no longer has a whole-word store, a ${what} and a load of word ${word} in that order`); continue; }
-        const signal = `${SOC}.dmem@nexus4_dmem(rtl).ram(${word})(${bit})`;
+        const signal = `${SOC}.dmem_u@nexus4_dmem(rtl).ram(${word})(${bit})`;
         const run = coreOnKernel(kernel, src2, stop2, { faults: [{ signal, at: `${10 * n}ns`, kind: 'flip' }] });
         const hw = (run.trips || []).find((t) => t.causes & 0xE);
         if (!hw || !(hw.causes & 4) || hw.cycle >= st2[ld]) { aimedFailures++; log(`FAIL  aimed: word ${word}, bit ${bit}, upset in cycle ${n} before a ${what} (cycle ${st2[part]}): expected a parity trip before the load in cycle ${st2[ld]}, got ${hw ? `causes ${hw.causes} in cycle ${hw.cycle}` : 'no trip'}`); }
@@ -351,7 +351,7 @@ function orbitStructures(pkg) {
     return { signal: list[0][0] };
   };
   const word39 = (arr, chk) => (r, w) => { const b = bit(r, 39); return { signal: b < 32 ? `${arr}(${w})(${b})` : `${chk}(${w})(${b - 32})` }; };
-  const IM = `${SOC}.imem@nexus4_imem(rtl)`, DM = `${SOC}.dmem@nexus4_dmem(rtl)`;
+  const IM = `${SOC}.imem@nexus4_imem(rtl)`, DM = `${SOC}.dmem_u@nexus4_dmem(rtl)`;
   return [
     { id: 'regs', label: 'register file and its check bits', bits: 31 * 39, protected: true,
       pick: (r) => word39(`${CORE}.regs`, `${CORE}.regs_chk`)(r, 1 + bit(r, 31)) },
@@ -448,7 +448,7 @@ export function campaignOrbit(programFile, { seed = SEED, per = PER, log = conso
   // Aimed upsets with a known answer. The channel reads its setpoints (data words 0 and 1) and its
   // sensors in every pass; s2 (x18) holds the setpoints' address; s9 (x25) is never used, so only the
   // scrubber reads it.
-  const IM = `${SOC}.imem@nexus4_imem(rtl)`, DM = `${SOC}.dmem@nexus4_dmem(rtl)`;
+  const IM = `${SOC}.imem@nexus4_imem(rtl)`, DM = `${SOC}.dmem_u@nexus4_dmem(rtl)`;
   const flip = (signal, n) => ({ signal, at: `${10 * n}ns`, kind: 'flip' });
   const AIMED = [
     ['one bit of an operand register', [flip(`${CORE}.regs(18)(4)`, 20)], 'masked'],

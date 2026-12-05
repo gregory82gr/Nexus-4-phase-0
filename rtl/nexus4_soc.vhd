@@ -122,7 +122,7 @@ begin
     port map (clk => clk, rst => rst, addr => imem_addr, phase => phase, rdata => imem_rdata, rpar => imem_rpar,
               rchk => imem_rchk, due => i_due, corrected => i_corr);
 
-  dmem : entity work.nexus4_dmem
+  dmem_u : entity work.nexus4_dmem   -- not "dmem": GHDL's Verilog would name its rdata dmem_rdata (D81)
     generic map (WORDS => PROGRAM_DMEM_WORDS, IMAGE => PROGRAM_DATA, ORBIT => IS_ORBIT)
     port map (clk => clk, rst => rst, addr => dmem_addr, wdata => dmem_wdata, be => dmem_be, we => dmem_we, phase => phase,
               rdata => ram_rdata, rpar => dmem_rpar, rchk => ram_rchk, perr => dmem_perr, due => d_due, corrected => d_corr);
