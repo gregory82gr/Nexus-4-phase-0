@@ -1073,13 +1073,14 @@ begin
         if IDEM_ON and e = IDEM_BEGIN then r.in_region := '1'; r.exp_n := 0; r.wr_n := 0;
         elsif IDEM_ON and e = IDEM_END then r.in_region := '0'; r.exp_n := 0; r.wr_n := 0;
         end if;
-        -- the deadlines: a counter runs from its start event; its stop event must come within the limit
+        -- the deadlines: a counter runs from its start event; its stop event must come within the limit. The limit
+        -- is tested before the stop, so a stop in the cycle that passes the limit is too late, as Within(t, n) says (D80)
         for k in 0 to 3 loop
           if k < N_CNT then
             lim := CNT_LIMIT(k);
             if cur.active(k) = '1' then
-              if e = CNT_STOP(k) then r.active(k) := '0';
-              elsif cur.counts(k) + 1 > lim then if c = 0 then c := 11 + k; end if;
+              if cur.counts(k) + 1 > lim then if c = 0 then c := 11 + k; end if;
+              elsif e = CNT_STOP(k) then r.active(k) := '0';
               else r.counts(k) := cur.counts(k) + 1;
               end if;
             elsif e = CNT_START(k) then

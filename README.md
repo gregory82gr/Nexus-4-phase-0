@@ -181,7 +181,7 @@ The simulator implements a documented subset of VHDL (VHDL-93 with a few VHDL-20
 
 ### Part 3 — The guardian
 
-The guardian is one fixed VHDL circuit (`nexus4_guard`) configured by a table, the way NASA's R2U2 monitors are, rather than new hardware for every specification. A property module in TLA+ becomes that table in the page; TLC checks the guardian's verdicts on 38 traces of 27 programs in `tests/guard`, written to keep each kind of rule and to break it. The Guardian page, the Core page, 3D Hardware and eight of the Fault Drills show it at work. [Details](docs/ENGINEERING.md#part-3--the-guardian-phase-3).
+The guardian is one fixed VHDL circuit (`nexus4_guard`) configured by a table, the way NASA's R2U2 monitors are, rather than new hardware for every specification. A property module in TLA+ becomes that table in the page; TLC checks the guardian's verdicts on 40 traces of 29 programs in `tests/guard`, written to keep each kind of rule and to break it. The Guardian page, the Core page, 3D Hardware and eight of the Fault Drills show it at work. [Details](docs/ENGINEERING.md#part-3--the-guardian-phase-3).
 
 ---
 
@@ -198,7 +198,7 @@ No part of NEXUS-4 is trusted on its own word. Each is compared with an independ
 | The guardian | **TLC**, the TLA+ model checker, on every trace |
 | The protections | **Fault campaigns**: hundreds of upsets, each of which must end as the profile promises |
 
-A test that cannot fail proves nothing. So for each tool there is a set of **mutations**, deliberate bugs put into a copy, and the tests must catch every one: 40 in the simulator, 27 in the assembler, 26 in the model, 82 in the processor and the guardian, 16 in the TLA+ translator. Even the quizzes in the course and the fault drills store no answers: each answer is computed by running the design.
+A test that cannot fail proves nothing. So for each tool there is a set of **mutations**, deliberate bugs put into a copy, and the tests must catch every one: 40 in the simulator, 27 in the assembler, 26 in the model, 83 in the processor and the guardian, 16 in the TLA+ translator. Even the quizzes in the course and the fault drills store no answers: each answer is computed by running the design.
 
 ### What the checks found along the way
 
