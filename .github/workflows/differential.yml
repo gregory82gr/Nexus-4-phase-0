@@ -123,6 +123,19 @@ jobs:
       - name: Fault drills (every prediction's outcome is one of its choices; every hunt has a solution)
         run: node tools/drill-check.mjs
 
+      - name: Set up Python (for Yosys)
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Yosys 0.71 (YoWASP's build from PyPI)
+        run: |
+          pip install --quiet yowasp-yosys==0.71.0.0.post1285
+          yowasp-yosys -V
+
+      - name: The systems through synthesis (every system with a guardian through GHDL's synthesis; ORBIT's copies merged by an ordinary synth, kept by a flow that marks them; D82)
+        run: YOSYS=yowasp-yosys node tools/synth-check.mjs
+
       - name: Set up Java (for TLC)
         uses: actions/setup-java@v5
         with:

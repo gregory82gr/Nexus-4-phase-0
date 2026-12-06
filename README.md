@@ -197,6 +197,7 @@ No part of NEXUS-4 is trusted on its own word. Each is compared with an independ
 | The VHDL processor | **The reference model**, on every instruction and on the cycle count, on GHDL and on the page's own simulator |
 | The guardian | **TLC**, the TLA+ model checker, on every trace |
 | The protections | **Fault campaigns**: hundreds of upsets, each of which must end as the profile promises |
+| The systems in synthesis | **GHDL's synthesis and Yosys**: every system with a guardian synthesises; ORBIT's triplicated registers stay three flip-flops each when the flow keeps them (an ordinary `synth` merges them all, D82) |
 
 A test that cannot fail proves nothing. So for each tool there is a set of **mutations**, deliberate bugs put into a copy, and the tests must catch every one: 40 in the simulator, 27 in the assembler, 26 in the model, 83 in the processor and the guardian, 16 in the TLA+ translator. Even the quizzes in the course and the fault drills store no answers: each answer is computed by running the design.
 

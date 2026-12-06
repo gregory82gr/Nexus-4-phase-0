@@ -933,7 +933,7 @@ architecture rtl of nexus4_guard is
     variable w : word_t := at(41 + 17 * n + 1 + 2 * st + e / 8);
     variable f : natural := 3 * (e mod 8);
   begin
-    return to_integer(unsigned(w(f + 2 downto f)));
+    return to_integer(shift_right(unsigned(w), f) and to_unsigned(7, 32));
   end function;
 
   -- the reset state, from the table and the data image
