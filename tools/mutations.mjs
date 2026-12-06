@@ -56,9 +56,13 @@ export const MUTATIONS = [
   { name: 'an aggregate with others is folded before a local array knows its bounds', find: '}, dyn || !!ex.lateRange);', replace: '}, dyn);' },
   { name: 'a watched vector reported right to left', find: "return w.bits ? w.leaves.map((l) => SL[l.value]).join('')", replace: "return w.bits ? w.leaves.slice().reverse().map((l) => SL[l.value]).join('')" },
   { name: 'a watched signal reported only for its first leaf', find: 'for (const l of leaves) { if (!ofLeaf.has(l)) ofLeaf.set(l, []); ofLeaf.get(l).push(i); }', replace: 'for (const l of leaves.slice(0, 1)) { if (!ofLeaf.has(l)) ofLeaf.set(l, []); ofLeaf.get(l).push(i); }' },
-  // v0.4.1 and v0.4.2: what the kernel refuses (checked by tools/refusal-check.mjs against GHDL)
+  // v0.4.1 to v0.4.3: what the kernel refuses (checked by tools/refusal-check.mjs against GHDL)
   { name: 'mixed logical operators accepted (D72)', tool: 'refusal-check.mjs', find: "if (first && (this.cur.value !== first || first === 'nand' || first === 'nor'))", replace: 'if (false)' },
   { name: 'an attribute in a sensitivity list reported as an error in the design (D73)', tool: 'refusal-check.mjs', find: "if (n.kind === 'attr') throw new Unsupported(", replace: 'if (false) throw new Unsupported(' },
+  // a function or a type the kernel knows only by name, met where it needs a type: not supported, not an error (D83)
+  { name: 'an unsupported function in an argument reported as an error in the design (D83)', tool: 'refusal-check.mjs', find: "if (obj.unsupported) throw new Unsupported(`function ${obj.name}`, e.at);\n          switch (obj.name) {", replace: "switch (obj.name) {" },
+  { name: 'a conversion to an unsupported type in an argument reported as an error in the design (D83)', tool: 'refusal-check.mjs', find: "if (obj.kind === 'type') { if (obj.unsupported) throw new Unsupported(", replace: "if (obj.kind === 'type') { if (false) throw new Unsupported(" },
+  { name: 'a qualified expression of an unsupported type in an argument reported as an error in the design (D83)', tool: 'refusal-check.mjs', find: "if (obj && obj.kind === 'type' && obj.unsupported) throw new Unsupported(", replace: "if (false) throw new Unsupported(" },
   // v0.4: fault injection (checked by tools/fault-check.mjs against GHDL with saboteurs)
   { name: 'a deposit changes the effective value, not the driver', tool: 'fault-check.mjs', find: 'if (d) d.value = v;', replace: 'if (d) void 0;' },
   { name: 'an integer flip takes the wrong bit', tool: 'fault-check.mjs', find: 'const v = cur ^ (1 << f.bit);\n        if (t.range', replace: 'const v = cur ^ (1 << (f.bit + 1));\n        if (t.range' },

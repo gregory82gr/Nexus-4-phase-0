@@ -3424,13 +3424,14 @@
           if (e.kind !== 'call' || e.prefix.kind !== 'name') return null;
           const obj = scope.lookup(e.prefix.id);
           if (!obj) return null;
-          if (obj.kind === 'type') return obj.unsupported ? null : obj.type;
+          if (obj.kind === 'type') { if (obj.unsupported) throw new Unsupported(`type ${obj.unsupported}`, e.at); return obj.type; }
           if (obj.kind === 'subprogram') {
             const fs = obj.overloads.filter((x) => x.isFunc);
             if (fs.length === 1) return fs[0].ret;
             try { return this.resolveSubprogram(obj, e, scope, true).sp.ret; } catch (err) { if (err instanceof Unsupported) throw err; return null; }
           }
           if (obj.kind !== 'func') return null;
+          if (obj.unsupported) throw new Unsupported(`function ${obj.name}`, e.at);
           switch (obj.name) {
             case 'rising_edge': case 'falling_edge': return T.boolean;
             case 'to_string': case 'to_hstring': case 'to_ostring': return T.string;
@@ -3450,7 +3451,8 @@
         }
         case 'qualified': {
           const obj = e.prefix.kind === 'name' ? scope.lookup(e.prefix.id) : null;
-          return obj && obj.kind === 'type' && !obj.unsupported ? obj.type : null;
+          if (obj && obj.kind === 'type' && obj.unsupported) throw new Unsupported(`type ${obj.unsupported}`, e.at);
+          return obj && obj.kind === 'type' ? obj.type : null;
         }
         case 'unary': return this.typeOf(e.operand, scope);
         case 'reduce': return T.std_ulogic;
@@ -4664,7 +4666,7 @@
   }
 
   NEXUS4.kernel = {
-    version: '0.4.2',
+    version: '0.4.3',
     implemented: true,
     stage: 'hierarchy, subprograms and fault injection',
     simulate,

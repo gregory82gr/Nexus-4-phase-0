@@ -11,7 +11,7 @@
 //   -- @ghdl: warns: <text>                    analysis prints the warning <text> and elaboration succeeds
 //   -- @ghdl: accepts                          analysis and elaboration succeed, and so does a run to @stop
 //   -- @stop: <time>                           (with accepts) how long GHDL runs it
-// Decisions D72 and D73; found while writing the book's Chapters 13 and 15.
+// Decisions D72, D73 and D83; found while writing the book's Chapters 13 and 15 and its Appendix B.
 //
 // Usage: node tools/refusal-check.mjs   (NEXUS4_INDEX points it at another copy of index.html, for mutations)
 
